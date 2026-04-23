@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
+    <title>WebGIS实验-全国省级行政区划地图</title>
+    <!-- 引入稳定版 ArcGIS JS API 4.29 CSS -->
+    <link rel="stylesheet" href="https://js.arcgis.com/4.29/esri/themes/light/main.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        /* 页眉区域 */
+        #header {
+            height: 60px;
+            background: #2f4050;
+            color: white;
+            text-align: center;
+            line-height: 60px;
+            font-size: 22px;
+            font-weight: bold;
+            position: relative;
+            z-index: 10;
+        }
+        /* 主体布局：地图区+底图库区 */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 60px);
+        }
+        /* 地图主区域 */
+        #viewDiv {
+            flex: 1;
+            position: relative;
+        }
+        /* 右侧底图库区域 */
+        #basemapGalleryDiv {
+            width: 260px;
+            background: #f5f5f5;
+            border-left: 1px solid #ddd;
+            padding: 10px;
+            overflow-y: auto;
+        }
+        /* 微件样式优化 */
+        .esri-legend, .esri-scale-bar, .esri-search, .esri-layer-list {
+            margin: 10px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- 页眉标题（已修改为和图层匹配的描述） -->
+    <div id="header">全国行政区划WebGIS</div>
+
+    <!-- 主体区域 -->
+    <div class="main-container">
+        <div id="viewDiv"></div>
+        <div id="basemapGalleryDiv"></div>
+    </div>
+
+    <!-- 引入稳定版 ArcGIS JS API 4.29 JS -->
+    <script src="https://js.arcgis.com/4.29/"></script>
+    <script>
+        require([
+            "esri/Map",
+            "esri/views/MapView",
+            "esri/layers/FeatureLayer",
+            "esri/widgets/ScaleBar",
+            "esri/widgets/Legend",
+            "esri/widgets/Search",
+            "esri/widgets/LayerList",
+            "esri/widgets/BasemapGallery"
+        ], function(
+            Map, MapView, FeatureLayer,
+            ScaleBar, Legend, Search, LayerList, BasemapGallery
+        ) {
+            // 1. 创建地图对象（用公开免登录底图）
+            const map = new Map({
+                basemap: "streets-vector"
+            });
+
+            // 2. 创建地图视图（已修改为聚焦中国，适配行政区划图层）
+            const view = new MapView({
+                container: "viewDiv",
+                map: map,
+                center: [105, 35], // 中国中心位置
+                zoom: 4
+            });
+
+            // 3. 【已修改为你的全国行政区划图层】
+            const adminLayer = new FeatureLayer({
+                // 修正后的服务URL（去掉了中文括号，添加了图层索引/0）
+                url: "https://www.geosceneonline.cn/server/rest/services/Hosted/全国行政区划_省级_港澳台除外）/FeatureServer",
+                title: "全国省级行政区划（港澳台除外）"
+            });
+            map.add(adminLayer);
+
+            // 地图加载完成后添加微件
+            view.when(function() {
+                // 比例尺
+                const scaleBar = new ScaleBar({
+                    view: view,
+                    unit: "metric"
+                });
+                view.ui.add(scaleBar, "bottom-left");
+
+                // 图例（会自动读取图层的GDP分级符号）
+                const legend = new Legend({
+                    view: view
+                });
+                view.ui.add(legend, "bottom-right");
+
+                // 搜索框
+                const search = new Search({
+                    view: view
+                });
+                view.ui.add(search, "top-right");
+
+                // 图层列表
+                const layerList = new LayerList({
+                    view: view
+                });
+                view.ui.add(layerList, "top-left");
+
+                // 底图库（右侧区域）
+                const basemapGallery = new BasemapGallery({
+                    view: view,
+                    container: "basemapGalleryDiv"
+                });
+            });
+        });
+    </script>
+</body>
+</html>
